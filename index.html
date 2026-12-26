@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Story Bot Studio — status</title>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1020">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Story Bot">
+
+<style>
+  :root { --bg:#0b0f1e; --card:#141a2f; --card2:#0f1426; --line:#242c4a; --text:#e9edff;
+          --muted:#909abf; --accent:#6d8dff; --ok:#3ddc97; --warn:#ffcc66; --bad:#ff7b7b;
+          --ok-bg:rgba(61,220,151,.14); --warn-bg:rgba(255,204,102,.14); --bad-bg:rgba(255,123,123,.14);
+          --chip:#232c52; --chip-text:#bccbff; --shadow:0 1px 2px rgba(0,0,0,.25); }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#f3f5fb; --card:#ffffff; --card2:#f4f6fc; --line:#dfe4f2; --text:#151a2d;
+            --muted:#5d6788; --accent:#3d5bd9; --ok:#0f8a56; --warn:#9a6700; --bad:#c62f2f;
+            --ok-bg:#dff5ea; --warn-bg:#fdf0d0; --bad-bg:#fde3e3;
+            --chip:#e7ebfa; --chip-text:#33427d; --shadow:0 1px 3px rgba(20,30,70,.08); }
+  }
+  * { box-sizing:border-box }
+  html { -webkit-text-size-adjust:100% }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.5 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif; }
+  a { color:var(--accent); text-decoration:none } a:hover { text-decoration:underline }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 16px }
+  .top { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--bg) 88%, transparent);
+         backdrop-filter:blur(10px); border-bottom:1px solid var(--line) }
+  .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:8px 16px;
+               flex-wrap:wrap; padding-top:12px; padding-bottom:12px }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px }
+  .brand i { width:28px; height:28px; border-radius:9px; flex:0 0 auto;
+             background:linear-gradient(135deg,#6d8dff,#b07cff) }
+  .top-meta { color:var(--muted); font-size:13px; display:flex; gap:4px 14px; flex-wrap:wrap }
+  .top-meta b { color:var(--text); font-weight:600 }
+  main.wrap { padding-top:16px; padding-bottom:8px }
+  h2 { font-size:13px; margin:0 0 12px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em }
+  h2 small { text-transform:none; letter-spacing:0; font-weight:400 }
+  h2.section { margin:22px 0 10px }
+  h3 { font-size:17px; margin:0; line-height:1.25 }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px;
+          box-shadow:var(--shadow); min-width:0 }
+  .muted { color:var(--muted); font-size:13px }
+  .eyebrow { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.07em }
+  .empty { color:var(--muted); font-size:14px; padding:6px 0 }
+
+  /* Its inline display:flex would otherwise show the bar even while hidden. */
+  #install-bar[hidden] { display:none !important }
+  #install-bar { max-width:none !important; margin:0 0 14px !important; background:var(--card) !important;
+                 border-color:var(--accent) !important; border-radius:14px !important }
+
+  .banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+            background:var(--card); border:1px solid var(--line); border-left:4px solid var(--ok);
+            border-radius:14px; padding:14px 16px; margin-bottom:14px }
+  .banner.warn { border-left-color:var(--warn) } .banner.bad { border-left-color:var(--bad) }
+  .banner-line { margin-top:2px }
+  .btn { display:inline-block; padding:8px 14px; border-radius:10px; border:1px solid var(--line);
+         background:var(--card2); color:var(--text); font-weight:600; font-size:13px; white-space:nowrap }
+  .btn:hover { text-decoration:none; border-color:var(--accent) }
+
+  .kpis { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+         box-shadow:var(--shadow) }
+  .kpi .num { font-size:34px; font-weight:700; line-height:1.1; margin:4px 0 2px;
+              font-variant-numeric:tabular-nums }
+  .kpi.ok .num { color:var(--ok) } .kpi.warn .num { color:var(--warn) } .kpi.bad .num { color:var(--bad) }
+
+  .grid { display:grid; gap:14px; grid-template-columns:1fr }
+  .channel { display:flex; flex-direction:column; gap:12px }
+  .channel-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap }
+  .plats { display:flex; gap:6px; flex-wrap:wrap }
+  .plat { font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px;
+          border:1px solid var(--line); color:var(--muted) }
+  .plat.on { background:var(--ok-bg); border-color:transparent; color:var(--ok) }
+  .acct-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px }
+  .acct-name { color:var(--muted); font-size:13px }
+  .acct-count { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--text) }
+  .acct-count small { font-size:13px; font-weight:500; color:var(--muted) }
+  .acct-count.full { color:var(--warn) }
+  .bar { height:8px; background:var(--card2); border-radius:99px; overflow:hidden }
+  .bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#5b7bff,#9a7dff) }
+  .facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 }
+  .facts dt { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em }
+  .facts dd { margin:0; font-size:13px; font-weight:600; overflow-wrap:anywhere }
+  .last { background:var(--card2); border-radius:12px; padding:10px 12px; margin-top:auto }
+  .last-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
+  .last-title { font-size:14px; font-weight:600; margin-top:4px; overflow-wrap:anywhere;
+                display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  .last.bad b { color:var(--bad) }
+  .reason { color:var(--muted); font-size:12px; margin-top:4px; overflow-wrap:anywhere }
+
+  .pill { display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:99px;
+          background:var(--chip); color:var(--chip-text) }
+  .pill.ok { background:var(--ok-bg); color:var(--ok) } .pill.warn { background:var(--warn-bg); color:var(--warn) }
+  .pill.bad { background:var(--bad-bg); color:var(--bad) }
+  .plat-line { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
+  .chip { background:var(--chip); color:var(--chip-text); border-radius:99px; padding:1px 9px; font-size:12px }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px }
+
+  .cols { display:grid; gap:14px; grid-template-columns:1fr; margin-top:14px }
+  .stack { display:grid; gap:14px; margin-top:14px }
+  .rows { list-style:none; margin:0; padding:0 }
+  .row { display:flex; flex-direction:column; gap:8px; padding:12px 0; border-top:1px solid var(--line) }
+  .row:first-child { border-top:0; padding-top:0 } .row:last-child { padding-bottom:0 }
+  .row-main { min-width:0 } .row-title { font-weight:600; font-size:14px; overflow-wrap:anywhere }
+  .row-side { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+  .when { color:var(--muted); font-size:13px; white-space:nowrap }
+  .url { display:block; margin-top:6px; font-size:12px; overflow-wrap:anywhere }
+  .alert { border-left:4px solid var(--bad); margin-top:14px }
+  .row.with-thumb { flex-direction:row; align-items:flex-start; gap:12px }
+  .rthumb { width:128px; aspect-ratio:16/9; object-fit:cover; border-radius:8px; flex:none; background:var(--line) }
+  .rthumb.none { display:grid; place-items:center; font-size:11px; color:var(--muted) }
+  .with-thumb .row-main { flex:1 } .with-thumb .row-side { margin-top:6px }
+  .tls { display:grid; gap:6px; margin-top:8px }
+  .tl { font-size:12px } .tl-name { font-weight:700; margin-bottom:2px }
+  .tl-step { color:var(--muted); display:flex; gap:6px; align-items:baseline; flex-wrap:wrap }
+  .tl-step b { color:var(--text, inherit) }
+  .tl-step i { width:7px; height:7px; border-radius:50%; flex:none; display:inline-block }
+  .tl-step.done i { background:var(--ok) } .tl-step.wait i { background:var(--warn) }
+  .tl-step.fail i { background:var(--bad) }
+  @media (max-width:520px) { .rthumb { width:96px } }
+
+  .tbl { overflow-x:auto; margin:0 -16px; padding:0 16px }
+  table { width:100%; border-collapse:collapse; font-size:14px }
+  td, th { padding:8px 8px; border-top:1px solid var(--line); text-align:center; white-space:nowrap;
+           font-variant-numeric:tabular-nums }
+  thead th { border-top:0; color:var(--muted); font-size:12px; font-weight:600 }
+  tbody th { text-align:left; font-weight:500; color:var(--muted) }
+  thead th:first-child { text-align:left }
+  .heat { display:inline-block; min-width:30px; padding:2px 6px; border-radius:8px;
+          background:color-mix(in srgb, var(--accent) calc(var(--a) * 45%), transparent) }
+  td.total { font-weight:700 }
+
+  .vids { display:grid; gap:10px; grid-template-columns:1fr }
+  .vid { display:flex; gap:12px; padding:8px; border-radius:12px; color:inherit; min-width:0 }
+  .vid:hover { background:var(--card2); text-decoration:none }
+  .vid img, .noimg { width:128px; aspect-ratio:16/9; object-fit:cover; border-radius:10px;
+                     background:var(--card2); flex:0 0 auto }
+  .vid-body { min-width:0 }
+  .vid-title { font-size:14px; font-weight:600; overflow-wrap:anywhere;
+               display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  footer.wrap { color:var(--muted); font-size:13px; padding-top:22px; padding-bottom:28px }
+
+  @media (min-width:640px) {
+    .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .vids { grid-template-columns:repeat(2,minmax(0,1fr)) }
+    .row { flex-direction:row; justify-content:space-between; align-items:flex-start; gap:16px }
+    .row-side { flex-direction:column; align-items:flex-end; gap:4px; flex:0 0 auto; text-align:right }
+  }
+  @media (min-width:900px) {
+    body { font-size:16px }
+    .kpis { grid-template-columns:repeat(4,minmax(0,1fr)) }
+    .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .cols { grid-template-columns:minmax(0,3fr) minmax(0,2fr); align-items:start }
+    .vids { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .vid { flex-direction:column; gap:8px } .vid img, .noimg { width:100% }
+  }
+</style></head><body>
+<header class="top"><div class="wrap">
+  <div class="brand"><i></i>Story Bot Studio</div>
+  <div class="top-meta"><span>Updated <b>26 Dec 2026, 12:58 PM PKT</b></span><span>Next run <b>26 Dec, 03:30 PM</b></span></div>
+</div></header>
+
+<main class="wrap">
+  
+<div id="install-bar" hidden style="max-width:900px;margin:0 auto 14px;padding:12px 14px;border-radius:12px;
+  background:#16224a;border:1px solid #2c3d78;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+  <span id="install-text">📲 Install Story Bot as an app on this phone</span>
+  <button id="install-btn" style="background:#4f7dff;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600">Install</button>
+</div>
+<script>
+(function () {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var bar = document.getElementById('install-bar'), btn = document.getElementById('install-btn'), prompt = null;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); prompt = e; bar.hidden = false;
+  });
+  btn.addEventListener('click', function () {
+    if (!prompt) return;
+    prompt.prompt(); prompt.userChoice.finally(function () { bar.hidden = true; prompt = null; });
+  });
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    document.getElementById('install-text').textContent = '📲 iPhone: tap Share, then “Add to Home Screen”';
+    btn.hidden = true; bar.hidden = false;
+  }
+})();
+</script>
+
+  
+    <section class="banner warn">
+      <div><div class="eyebrow">Last run</div>
+      <div class="banner-line"><b>2 videos built, 1 failed</b> · 26 Dec, 06:37 AM PKT, on GitHub</div></div>
+      <a class='btn' href='https://github.com/khalidawan1011-lgtm/story-bot/actions/runs/51861982843' target='_blank' rel='noopener'>Open the run log</a>
+    </section>
+  <section class='kpis'><div class='kpi ok'><div class='eyebrow'>Uploaded today</div><div class='num'>4</div><div class='muted'>since the YouTube quota reset</div></div><div class='kpi '><div class='eyebrow'>Made in 24 hours</div><div class='num'>9</div><div class='muted'>videos built, uploaded or not</div></div><div class='kpi '><div class='eyebrow'>Waiting to upload</div><div class='num'>0</div><div class='muted'>go up when quota allows</div></div><div class='kpi bad'><div class='eyebrow'>Failed in 24 hours</div><div class='num'>3</div><div class='muted'>see the list below</div></div></section>
+
+  <h2 class="section">Channels</h2>
+  <div class="grid">
+    <article class="card channel">
+      <div class="channel-top"><h3>Chronovanta</h3><div class="plats"><span class='plat on'>YouTube</span><span class='plat on'>Facebook</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count ok">0 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>05:30 AM PKT</dd></div><div><dt>Pictures</dt><dd>AI pictures</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last bad'><b>Last attempt failed</b> · 25 Dec, 11:45 AM<div class='reason'>Every draft repeated an existing story (last: &#x27;Millimeter Wave Drilling: Why Granite Vaporization Changes G&#x27;); no video made</div></div>
+    </article>
+    <article class="card channel">
+      <div class="channel-top"><h3>Pastveil Mysteries</h3><div class="plats"><span class='plat on'>YouTube</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count full">2 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:100%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>07:30 AM PKT</dd></div><div><dt>Pictures</dt><dd>AI pictures</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last bad'><b>Last attempt failed</b> · 25 Dec, 01:28 PM<div class='reason'>Quality check failed for 20261225_064559_481614: QA blocked: 1 critical, 0 to review, 9 major, 1 minor. [critical] 9 of 15 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 4 @ 0:44); [ma</div></div>
+    </article>
+    <article class="card channel">
+      <div class="channel-top"><h3>Pondermals</h3><div class="plats"><span class='plat on'>YouTube</span><span class='plat on'>TikTok</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count full">2 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:100%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>09:30 AM PKT</dd></div><div><dt>Pictures</dt><dd>wildlife</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last'><div class='last-top'><span class='muted'>Latest video · 26 Dec, 12:51 PM</span><span class='pill muted'>Blocked: duplicate</span></div><div class='last-title'>How This Tiny Snail With a Mohawk Survived in Amber</div><div class='plat-line'><span class='pill bad'>YouTube ✕ · not uploaded</span><span class='pill warn'>TikTok ⏳ · with the next upload</span></div></div>
+    </article>
+    <article class="card channel">
+      <div class="channel-top"><h3>Atlas Novera</h3><div class="plats"><span class='plat on'>YouTube</span><span class='plat on'>TikTok</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count ok">0 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>03:30 PM PKT</dd></div><div><dt>Pictures</dt><dd>map</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last bad'><b>Last attempt failed</b> · 26 Dec, 05:13 AM<div class='reason'>Every draft repeated an existing story (last: &#x27;Why Afghanistan Refuses to Recognize Its Border&#x27;); no video made</div></div>
+    </article>
+    <article class="card channel">
+      <div class="channel-top"><h3>Socially Sketched</h3><div class="plats"><span class='plat on'>YouTube</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count ok">0 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>05:30 PM PKT</dd></div><div><dt>Pictures</dt><dd>stick</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last bad'><b>Last attempt failed</b> · 25 Dec, 05:11 AM<div class='reason'>Quality check failed for 20261225_000426_416224: long duration is 4.3 minutes; expected 4.5 to 25 minutes. The video was kept for review and was not added to the upload queue.</div></div>
+    </article>
+    <article class="card channel">
+      <div class="channel-top"><h3>Whydently</h3><div class="plats"><span class='plat on'>YouTube</span></div></div>
+      
+        <div class="acct">
+          <div class="acct-top">
+            <span class="acct-name">Uploaded today</span>
+            <span class="acct-count ok">0 <small>/ 2</small></span>
+          </div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+      <dl class="facts"><div><dt>Daily at</dt><dd>07:30 PM PKT</dd></div><div><dt>Pictures</dt><dd>3d</dd></div><div><dt>Waiting</dt><dd>nothing</dd></div></dl>
+      <div class='last'><div class='last-top'><span class='muted'>Latest video · 26 Dec, 06:37 AM</span><span class='pill muted'>Blocked: duplicate</span></div><div class='last-title'>Modern Cars Quietly Removed the Exterior Gas Cap</div><div class='plat-line'><span class='pill bad'>YouTube ✕ · not uploaded</span></div></div>
+    </article></div>
+
+  
+    <section class="card alert">
+      <h2>Failed attempts <small>last 3 days</small></h2>
+      <ul class="rows"><li class='row'><div class='row-main'><div class='row-title'>atlas_novera</div><div class='reason'>Every draft repeated an existing story (last: &#x27;Why Afghanistan Refuses to Recognize Its Border&#x27;); no video made</div></div><div class='row-side'><span class='muted'>26 Dec, 05:13 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>pastveil_mysteries</div><div class='reason'>Quality check failed for 20261225_064559_481614: QA blocked: 1 critical, 0 to review, 9 major, 1 minor. [critical] 9 of 15 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 4 @ 0:44); [ma</div></div><div class='row-side'><span class='muted'>25 Dec, 01:28 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>chronovanta</div><div class='reason'>Every draft repeated an existing story (last: &#x27;Millimeter Wave Drilling: Why Granite Vaporization Changes G&#x27;); no video made</div></div><div class='row-side'><span class='muted'>25 Dec, 11:45 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>socially_sketched</div><div class='reason'>Quality check failed for 20261225_000426_416224: long duration is 4.3 minutes; expected 4.5 to 25 minutes. The video was kept for review and was not added to the upload queue.</div></div><div class='row-side'><span class='muted'>25 Dec, 05:11 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>pastveil_mysteries</div><div class='reason'>No real subject with a usable Wikipedia article was found</div></div><div class='row-side'><span class='muted'>25 Dec, 04:56 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>atlas_novera</div><div class='reason'>&#x27;NoneType&#x27; object is not subscriptable</div></div><div class='row-side'><span class='muted'>24 Dec, 10:29 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>atlas_novera</div><div class='reason'>Quality check failed for 20261223_233334_245879: Rejected by the bot (unverified claims): Claim not supported by the source (name(s) not in the article: Kombçtar).. The video was kept for review and was not added to the upload queue.</div></div><div class='row-side'><span class='muted'>24 Dec, 05:15 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'>socially_sketched</div><div class='reason'>Every draft repeated an existing story (last: &#x27;Why You Always Apologize For Nothing (Psychology)&#x27;); no video made</div></div><div class='row-side'><span class='muted'>23 Dec, 11:21 PM</span></div></li></ul>
+    </section>
+  
+    <section class="card alert">
+      <h2>Needs a look</h2>
+      <ul class="rows"><li class='row'><div class='row-main'><div class='row-title'>How Newly Discovered Skull Scars Prove Spinosaurus Was More Vicious</div><div class='meta'><span class='chip'>pondermals</span></div><div class='reason'>QA blocked: 1 critical, 0 to review, 8 major, 5 minor. [critical] 8 of 11 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 1 @</div></div></li><li class='row'><div class='row-main'><div class='row-title'>Brendan Dassey Conviction: The Teresa Halbach Case</div><div class='meta'><span class='chip'>pastveil_mysteries</span></div><div class='reason'>QA blocked: 2 critical, 0 to review, 2 major, 5 minor. [critical] 2 of 3 footage scenes do not match their narration.; [critical] A history video states a future year (2048). (scen</div></div></li><li class='row'><div class='row-main'><div class='row-title'>Historical Mysteries: The Unsolved Disappearance of Percy Harrison</div><div class='meta'><span class='chip'>pastveil_mysteries</span></div><div class='reason'>QA blocked: 1 critical, 0 to review, 9 major, 1 minor. [critical] 9 of 15 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 4 @</div></div></li><li class='row'><div class='row-main'><div class='row-title'>Stopping Panic When Speaking to Bosses and Powerful People</div><div class='meta'><span class='chip'>socially_sketched</span></div><div class='reason'>long duration is 4.3 minutes; expected 4.5 to 25 minutes</div></div></li><li class='row'><div class='row-main'><div class='row-title'>Freezing Around Authority: How to Stop</div><div class='meta'><span class='chip'>socially_sketched</span></div><div class='reason'>long duration is 4.1 minutes; expected 4.5 to 25 minutes</div></div></li><li class='row'><div class='row-main'><div class='row-title'>How To Fix Your Awkward Silence In 3 Seconds (Psychology)</div><div class='meta'><span class='chip'>socially_sketched</span></div><div class='reason'>Rejected by the bot (YouTube policy): Presents invented people/events/studies as real: Verify the attribution to Dr. Joan Kellerman to avoid presenting potentially fabricated scien</div></div></li></ul>
+    </section>
+
+  <div class="cols">
+    <section class="card">
+      <h2>Last 24 hours</h2>
+      <ul class='rows'><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/597.jpg' alt=''><div class='row-main'><div class='row-title'>How This Tiny Snail With a Mohawk Survived in Amber</div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>short</span></div><div class='row-side'><span class='pill muted'>Blocked: duplicate</span><span class='muted'>26 Dec, 12:51 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'>YouTube</div><div class='tl-step fail'><i></i>Will not upload (duplicate blocked)</div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/596.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=-ZPFvDrPE2Y' target='_blank' rel='noopener'>How Spinosaurus Skulls Reveal Brutal Bite Marks From Rival Dinosaurs</a></div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>short</span></div><div class='row-side'><span class='pill ok'>Scheduled on YouTube</span><span class='muted'>29 Dec, 04:00 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=-ZPFvDrPE2Y' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>26 Dec, 12:38 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>29 Dec, 04:00 PM PKT</b></div></div><div class='tl'><div class='tl-name'>TikTok</div><div class='tl-step done'><i></i>Uploaded <b>26 Dec, 12:38 PM PKT</b></div><div class='tl-step wait'><i></i>Goes live <b>29 Dec, 04:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/595.jpg' alt=''><div class='row-main'><div class='row-title'>How Newly Discovered Skull Scars Prove Spinosaurus Was More Vicious</div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>short</span></div><div class='reason'>QA blocked: 1 critical, 0 to review, 8 major, 5 minor. [critical] 8 of 11 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 1 @ 0:00); [major] Foot</div><div class='row-side'><span class='pill bad'>Failed the quality check</span><span class='muted'>26 Dec, 12:26 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'>YouTube</div><div class='tl-step fail'><i></i>Will not upload (quality failed)</div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/594.jpg' alt=''><div class='row-main'><div class='row-title'>Brendan Dassey Conviction: The Teresa Halbach Case</div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span></div><div class='reason'>QA blocked: 2 critical, 0 to review, 2 major, 5 minor. [critical] 2 of 3 footage scenes do not match their narration.; [critical] A history video states a future year (2048). (scene 1 @ 0:00); [major]</div><div class='row-side'><span class='pill bad'>Failed the quality check</span><span class='muted'>26 Dec, 12:01 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'>YouTube</div><div class='tl-step fail'><i></i>Will not upload (quality failed)</div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/593.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=5mDJfcG44nA' target='_blank' rel='noopener'>How Galileo Studied Pendulums and Defended Copernicanism</a></div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span></div><div class='row-side'><span class='pill ok'>Scheduled on YouTube</span><span class='muted'>29 Dec, 07:00 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=5mDJfcG44nA' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>26 Dec, 11:42 AM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>29 Dec, 07:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/592.jpg' alt=''><div class='row-main'><div class='row-title'>Modern Cars Quietly Removed the Exterior Gas Cap</div><div class='meta'><span class='chip'>whydently</span><span class='chip'>long</span></div><div class='row-side'><span class='pill muted'>Blocked: duplicate</span><span class='muted'>26 Dec, 06:37 AM</span></div><div class='tls'><div class='tl'><div class='tl-name'>YouTube</div><div class='tl-step fail'><i></i>Will not upload (duplicate blocked)</div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/591.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=skJ-HJRe3JA' target='_blank' rel='noopener'>Why Bearded Vultures Stain Their Feathers With Iron Mud</a></div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>long</span></div><div class='row-side'><span class='pill ok'>Scheduled on YouTube</span><span class='muted'>26 Dec, 07:30 AM</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=skJ-HJRe3JA' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>26 Dec, 05:05 AM PKT</b></div><div class='tl-step done'><i></i>Public since <b>26 Dec, 07:30 AM PKT</b></div></div><div class='tl'><div class='tl-name'>TikTok</div><div class='tl-step done'><i></i>Uploaded <b>26 Dec, 05:06 AM PKT</b></div><div class='tl-step done'><i></i>Live since <b>26 Dec, 07:30 AM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/590.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=0PGZAQi1K7I' target='_blank' rel='noopener'>Ancient Board Games: From Senet to the Royal Game of Ur</a></div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span></div><div class='row-side'><span class='pill ok'>Scheduled on YouTube</span><span class='muted'>28 Dec, 11:00 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=0PGZAQi1K7I' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>25 Dec, 01:41 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>28 Dec, 11:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/589.jpg' alt=''><div class='row-main'><div class='row-title'>Historical Mysteries: The Unsolved Disappearance of Percy Harrison</div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>long</span></div><div class='reason'>QA blocked: 1 critical, 0 to review, 9 major, 1 minor. [critical] 9 of 15 footage scenes do not match their narration.; [major] Footage looks unrelated to the narration. (scene 4 @ 0:44); [major] Foot</div><div class='row-side'><span class='pill bad'>Failed the quality check</span><span class='muted'>25 Dec, 01:28 PM</span></div><div class='tls'><div class='tl'><div class='tl-name'>YouTube</div><div class='tl-step fail'><i></i>Will not upload (quality failed)</div></div></div></div></li></ul>
+    </section>
+    <section class="card">
+      <h2>Going public next</h2>
+      <ul class='rows'><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/564.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=5Q4GMu0OhO4' target='_blank' rel='noopener'>How Archerfish Calculate Aerial Prey from Underwater</a></div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=5Q4GMu0OhO4' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 02:35 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>26 Dec, 04:00 PM PKT</b></div></div><div class='tl'><div class='tl-name'>TikTok</div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 02:35 PM PKT</b></div><div class='tl-step wait'><i></i>Goes live <b>26 Dec, 04:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=7YDdI4OF3hc' target='_blank' rel='noopener'>Why Your Brain Makes You Say Sorry</a></div><div class='meta'><span class='chip'>socially_sketched</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=7YDdI4OF3hc' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>20 Dec, 05:37 AM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>26 Dec, 06:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=vwcu8mr-Ax4' target='_blank' rel='noopener'>Why Traffic Cones Bounce Back After Being Run Over</a></div><div class='meta'><span class='chip'>whydently</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=vwcu8mr-Ax4' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>22 Dec, 03:05 AM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>26 Dec, 07:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/578.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=WWq4ScpKDlY' target='_blank' rel='noopener'>Ancient Secrets: How Aristotle Formed the Foundation of Modern Science</a></div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=WWq4ScpKDlY' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>24 Dec, 10:42 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>26 Dec, 11:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><img class='rthumb' loading='lazy' src='thumbs/586.jpg' alt=''><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=XJfB89PMdJk' target='_blank' rel='noopener'>Millimeter Wave Drilling vs Mechanical Bits: Deep Geothermal Energy</a></div><div class='meta'><span class='chip'>chronovanta</span><span class='chip'>long</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=XJfB89PMdJk' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>25 Dec, 04:56 AM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>27 Dec, 02:30 AM PKT</b></div></div><div class='tl'><div class='tl-name'><a href='https://www.facebook.com/1178073768410013' target='_blank' rel='noopener'>Facebook &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>25 Dec, 04:56 AM PKT</b></div><div class='tl-step wait'><i></i>Goes live <b>27 Dec, 02:30 AM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=LUQXX5pEWaM' target='_blank' rel='noopener'>Why you vent to AI chatbots instead of real friends</a></div><div class='meta'><span class='chip'>socially_sketched</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=LUQXX5pEWaM' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>20 Dec, 08:51 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>27 Dec, 06:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=UgKupRsEz6I' target='_blank' rel='noopener'>How F1 Catches Flying Wheels at 200 MPH</a></div><div class='meta'><span class='chip'>whydently</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=UgKupRsEz6I' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 12:11 AM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>27 Dec, 07:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=XycYC7s1JNs' target='_blank' rel='noopener'>Unexplained History: The Unsolved Mystery of HMS Beagle and Charles</a></div><div class='meta'><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=XycYC7s1JNs' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>24 Dec, 10:56 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>27 Dec, 11:00 PM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=FJegcafdYBI' target='_blank' rel='noopener'>The Mystery of Singing Red-Bellied Piranhas and Their Underwater</a></div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>long</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=FJegcafdYBI' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 03:02 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>28 Dec, 07:30 AM PKT</b></div></div><div class='tl'><div class='tl-name'>TikTok</div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 05:50 AM PKT</b></div><div class='tl-step done'><i></i>Live since <b>23 Dec, 07:30 AM PKT</b></div></div></div></div></li><li class='row with-thumb'><div class='rthumb none'>no thumbnail</div><div class='row-main'><div class='row-title'><a href='https://www.youtube.com/watch?v=edlRZmE_aNM' target='_blank' rel='noopener'>The First Known Swimming Centipede Discovered Under a Rock</a></div><div class='meta'><span class='chip'>pondermals</span><span class='chip'>short</span></div><div class='tls'><div class='tl'><div class='tl-name'><a href='https://www.youtube.com/watch?v=edlRZmE_aNM' target='_blank' rel='noopener'>YouTube &#8599;</a></div><div class='tl-step done'><i></i>Uploaded <b>24 Dec, 02:10 PM PKT</b></div><div class='tl-step wait'><i></i>Goes public <b>28 Dec, 04:00 PM PKT</b></div></div><div class='tl'><div class='tl-name'>TikTok</div><div class='tl-step done'><i></i>Uploaded <b>23 Dec, 11:59 PM PKT</b></div><div class='tl-step done'><i></i>Live since <b>24 Dec, 04:00 AM PKT</b></div></div></div></div></li></ul>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <h2>On Facebook <small>videos and posts, newest first</small></h2>
+      <ul class='rows'><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122122783155535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122122783155535084' target='_blank' rel='noopener'>facebook.com/122122783155535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>26 Dec, 06:38 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/1178073768410013' target='_blank' rel='noopener'>Millimeter Wave Drilling vs Mechanical Bits: Deep Geothermal Energy</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Video</span></div><a class='url' href='https://www.facebook.com/1178073768410013' target='_blank' rel='noopener'>facebook.com/1178073768410013</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>25 Dec, 04:56 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122122553421535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122122553421535084' target='_blank' rel='noopener'>facebook.com/122122553421535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>24 Dec, 11:56 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122122354731535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122122354731535084' target='_blank' rel='noopener'>facebook.com/122122354731535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>24 Dec, 12:08 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/1719749853512809' target='_blank' rel='noopener'>Transparent Wood: How New Chemical Treatments Rival Aluminum</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/1719749853512809' target='_blank' rel='noopener'>facebook.com/reel/1719749853512809</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>23 Dec, 11:37 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/2079212909437332' target='_blank' rel='noopener'>Directed Energy Sails: How Laser Propulsion Reaches Alpha Centauri by</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Video</span></div><a class='url' href='https://www.facebook.com/2079212909437332' target='_blank' rel='noopener'>facebook.com/2079212909437332</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>23 Dec, 05:07 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122122156245535084' target='_blank' rel='noopener'>Could Atmospheric Fog Capture Feed Coastal Cities?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122122156245535084' target='_blank' rel='noopener'>facebook.com/122122156245535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>23 Dec, 12:32 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/1798902731208328' target='_blank' rel='noopener'>Space Station Laser Cutting: Why Remote Beam Technology Changes</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/1798902731208328' target='_blank' rel='noopener'>facebook.com/reel/1798902731208328</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>22 Dec, 02:39 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122121977559535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122121977559535084' target='_blank' rel='noopener'>facebook.com/122121977559535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>22 Dec, 03:05 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/2954981244887760' target='_blank' rel='noopener'>4-Minute Lithium Battery: Why Nickel and Graphite Secret Changes Fast</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/2954981244887760' target='_blank' rel='noopener'>facebook.com/reel/2954981244887760</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>21 Dec, 03:33 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122121780309535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122121780309535084' target='_blank' rel='noopener'>facebook.com/122121780309535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>21 Dec, 03:02 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/1892529765498681' target='_blank' rel='noopener'>Decoding Animal Language: How a Ten Million Dollar Prize Fuels</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/1892529765498681' target='_blank' rel='noopener'>facebook.com/reel/1892529765498681</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>20 Dec, 04:33 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122121582225535084' target='_blank' rel='noopener'>Could acoustic levitation shape delicate glass structures?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122121582225535084' target='_blank' rel='noopener'>facebook.com/122121582225535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>20 Dec, 03:31 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122121400887535084' target='_blank' rel='noopener'>Could kinetic pavement power tomorrow&#x27;s urban corridors?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122121400887535084' target='_blank' rel='noopener'>facebook.com/122121400887535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>19 Dec, 05:44 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/1217731027594889' target='_blank' rel='noopener'>Room-Temperature Superconductivity: Why Recent Material Breakthroughs</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/1217731027594889' target='_blank' rel='noopener'>facebook.com/reel/1217731027594889</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>19 Dec, 04:38 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122121148401535084' target='_blank' rel='noopener'>Could Synthetic Mycelium Replace Industrial Building Materials?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122121148401535084' target='_blank' rel='noopener'>facebook.com/122121148401535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>17 Dec, 10:49 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/122120962245535084' target='_blank' rel='noopener'>Could Sound Waves Extinguish Industrial Fires Safely?</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Picture post</span></div><a class='url' href='https://www.facebook.com/122120962245535084' target='_blank' rel='noopener'>facebook.com/122120962245535084</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>17 Dec, 01:23 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/941008545669329' target='_blank' rel='noopener'>Beetle Shells Inspire Zero-Energy Cooling Ceramics | Gyrotron Drilling</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/941008545669329' target='_blank' rel='noopener'>facebook.com/reel/941008545669329</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>16 Dec, 11:13 PM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/1755890896118674' target='_blank' rel='noopener'>Autonomous Neural Networks: Why Unexpected System Resistance Emerged</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Video</span></div><a class='url' href='https://www.facebook.com/1755890896118674' target='_blank' rel='noopener'>facebook.com/1755890896118674</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>16 Dec, 11:06 AM</span></div></li><li class='row'><div class='row-main'><div class='row-title'><a href='https://www.facebook.com/reel/1488514596735924' target='_blank' rel='noopener'>Liquid Metal E-Waste Extraction: How Light and Gallium Recover</a></div><div class='meta'><span class='chip'>Chronovanta</span><span class='chip'>Reel</span></div><a class='url' href='https://www.facebook.com/reel/1488514596735924' target='_blank' rel='noopener'>facebook.com/reel/1488514596735924</a></div><div class='row-side'><span class='pill ok'>Live on Facebook</span><span class='muted'>16 Dec, 07:40 AM</span></div></li></ul>
+    </section>
+    <section class="card">
+      <h2>Uploads <small>last 7 days</small></h2>
+      <div class='tbl'><table class='week'><thead><tr><th>Day</th><th>Chronovanta</th><th>Pastveil Mysteries</th><th>Pondermals</th><th>Atlas Novera</th><th>Socially Sketched</th><th>Whydently</th><th>Total</th></tr></thead><tbody><tr><th scope='row'>Sun 20 Dec</th><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.75'>3</span></td><td><span class='heat' style='--a:0.75'>3</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td class='total'>12</td></tr><tr><th scope='row'>Mon 21 Dec</th><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td class='total'>5</td></tr><tr><th scope='row'>Tue 22 Dec</th><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:1.00'>4</span></td><td><span class='heat' style='--a:0.75'>3</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td class='total'>13</td></tr><tr><th scope='row'>Wed 23 Dec</th><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td class='total'>8</td></tr><tr><th scope='row'>Thu 24 Dec</th><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:1.00'>4</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td class='total'>9</td></tr><tr><th scope='row'>Fri 25 Dec</th><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td class='total'>2</td></tr><tr><th scope='row'>Sat 26 Dec</th><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.25'>1</span></td><td><span class='heat' style='--a:0.50'>2</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td><span class='heat' style='--a:0.00'>·</span></td><td class='total'>3</td></tr></tbody></table></div>
+    </section>
+    <section class="card">
+      <h2>Latest videos</h2>
+      <div class='vids'>
+    <a class="vid" href="https://www.youtube.com/watch?v=-ZPFvDrPE2Y" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/-ZPFvDrPE2Y/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">How Spinosaurus Skulls Reveal Brutal Bite Marks From Rival Dinosaurs</div>
+        <div class="meta"><span class='chip'>pondermals</span><span class='chip'>short</span><span class="muted">Goes public 29 Dec, 04:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=5mDJfcG44nA" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/5mDJfcG44nA/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">How Galileo Studied Pendulums and Defended Copernicanism</div>
+        <div class="meta"><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span><span class="muted">Goes public 29 Dec, 07:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=skJ-HJRe3JA" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/skJ-HJRe3JA/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Why Bearded Vultures Stain Their Feathers With Iron Mud</div>
+        <div class="meta"><span class='chip'>pondermals</span><span class='chip'>long</span><span class="muted">Goes public 26 Dec, 07:30 AM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=0PGZAQi1K7I" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/0PGZAQi1K7I/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Ancient Board Games: From Senet to the Royal Game of Ur</div>
+        <div class="meta"><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span><span class="muted">Goes public 28 Dec, 11:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=XJfB89PMdJk" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/XJfB89PMdJk/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Millimeter Wave Drilling vs Mechanical Bits: Deep Geothermal Energy</div>
+        <div class="meta"><span class='chip'>chronovanta</span><span class='chip'>long</span><span class="muted">Goes public 27 Dec, 02:30 AM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=bTKbi7huaO0" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/bTKbi7huaO0/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Why psychologists say time speeds up as we age</div>
+        <div class="meta"><span class='chip'>whydently</span><span class='chip'>short</span><span class="muted">Goes public 25 Dec, 06:00 AM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=RuksrJuFdZk" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/RuksrJuFdZk/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Why You Over-Apologize (And How To Stop)</div>
+        <div class="meta"><span class='chip'>socially_sketched</span><span class='chip'>short</span><span class="muted">Goes public 31 Dec, 06:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=p6PW4QDayZk" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/p6PW4QDayZk/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Fixing Awkward Silence In 3 Seconds (And How To Speak With Ease)</div>
+        <div class="meta"><span class='chip'>socially_sketched</span><span class='chip'>short</span><span class="muted">Goes public 25 Dec, 05:00 AM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=GZQgxqPWYFA" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/GZQgxqPWYFA/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Geopolitics Explained: The Komárom-Komárno Bridge Dispute</div>
+        <div class="meta"><span class='chip'>atlas_novera</span><span class='chip'>short</span><span class="muted">Goes public 25 Dec, 02:00 AM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=XycYC7s1JNs" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/XycYC7s1JNs/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Unexplained History: The Unsolved Mystery of HMS Beagle and Charles</div>
+        <div class="meta"><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span><span class="muted">Goes public 27 Dec, 11:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=WWq4ScpKDlY" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/WWq4ScpKDlY/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">Ancient Secrets: How Aristotle Formed the Foundation of Modern Science</div>
+        <div class="meta"><span class='chip'>pastveil_mysteries</span><span class='chip'>short</span><span class="muted">Goes public 26 Dec, 11:00 PM</span></div>
+      </div>
+    </a>
+    <a class="vid" href="https://www.youtube.com/watch?v=edlRZmE_aNM" target="_blank" rel="noopener">
+      <img loading="lazy" src="https://i.ytimg.com/vi/edlRZmE_aNM/mqdefault.jpg" alt="">
+      <div class="vid-body">
+        <div class="vid-title">The First Known Swimming Centipede Discovered Under a Rock</div>
+        <div class="meta"><span class='chip'>pondermals</span><span class='chip'>short</span><span class="muted">Goes public 28 Dec, 04:00 PM</span></div>
+      </div>
+    </a></div>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap">
+  Built automatically by the daily GitHub Actions run. This page only reports —
+  to build or upload something, use <b>Actions → Daily videos → Run workflow</b>.<br>
+  <a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a>
+</footer>
+</body></html>
